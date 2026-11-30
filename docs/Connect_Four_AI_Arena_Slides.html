@@ -1,0 +1,669 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Connect Four: The AI Arena — Project Presentation</title>
+  <style>
+    :root {
+      --bg-page: #0f172a;
+      --bg-slide: #ffffff;
+      --ink: #0f172a;
+      --ink-muted: #475569;
+      --accent-blue: #2563eb;
+      --accent-red: #dc2626;
+      --accent-yellow: #eab308;
+      --accent-amber: #f59e0b;
+      --border: #e2e8f0;
+      --soft-bg: #f8fafc;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: var(--bg-page);
+      color: var(--ink);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 24px 16px 80px;
+      gap: 28px;
+    }
+
+    /* Top Toolbar (hidden in print) */
+    .toolbar {
+      position: sticky;
+      top: 12px;
+      z-index: 100;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      background: rgba(15, 23, 42, 0.92);
+      backdrop-filter: blur(8px);
+      border: 1px solid #334155;
+      color: #f8fafc;
+      padding: 10px 18px;
+      border-radius: 999px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.4);
+      font-size: 14px;
+    }
+    .toolbar button {
+      background: #2563eb;
+      color: #fff;
+      border: none;
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-weight: 600;
+      cursor: pointer;
+      font-size: 13px;
+    }
+    .toolbar button.secondary {
+      background: #334155;
+    }
+    .toolbar button:hover { opacity: 0.9; }
+    .toolbar span { color: #cbd5e1; font-size: 13px; }
+
+    /* 16:9 Slide Container */
+    .slide {
+      width: 1120px;
+      height: 630px;
+      background: var(--bg-slide);
+      border-radius: 14px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+      padding: 46px 56px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      position: relative;
+      overflow: hidden;
+      page-break-after: always;
+      break-after: page;
+    }
+
+    /* Decorative top accent bar */
+    .slide::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 8px;
+      background: linear-gradient(90deg, var(--accent-red) 0%, var(--accent-yellow) 50%, var(--accent-blue) 100%);
+    }
+
+    .slide-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 2px solid var(--border);
+      padding-bottom: 14px;
+      margin-bottom: 20px;
+    }
+
+    .slide-title {
+      font-size: 32px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: var(--ink);
+      text-transform: uppercase;
+    }
+
+    .badge {
+      background: var(--accent-amber);
+      color: #111827;
+      font-weight: 800;
+      font-size: 13px;
+      padding: 6px 14px;
+      border-radius: 6px;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+    }
+    .badge.blue { background: #dbeafe; color: #1e40af; }
+    .badge.red { background: #fee2e2; color: #991b1b; }
+
+    .slide-body {
+      flex: 1;
+      display: flex;
+      gap: 36px;
+      align-items: stretch;
+    }
+
+    .col { flex: 1; display: flex; flex-direction: column; justify-content: center; }
+    .col-narrow { flex: 0.85; display: flex; flex-direction: column; justify-content: center; }
+    .col-wide { flex: 1.25; display: flex; flex-direction: column; justify-content: center; }
+
+    .slide-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      color: #94a3b8;
+      border-top: 1px solid var(--border);
+      padding-top: 10px;
+      margin-top: 14px;
+    }
+
+    /* Typography */
+    h2 { font-size: 22px; font-weight: 700; margin-bottom: 12px; color: var(--accent-blue); }
+    h3 { font-size: 17px; font-weight: 700; margin-bottom: 8px; color: var(--ink); }
+    p { font-size: 16px; line-height: 1.55; color: var(--ink-muted); margin-bottom: 12px; }
+    ul { list-style: none; display: flex; flex-direction: column; gap: 10px; }
+    li {
+      font-size: 15.5px;
+      line-height: 1.48;
+      color: #1e293b;
+      padding-left: 22px;
+      position: relative;
+    }
+    li::before {
+      content: '●';
+      position: absolute;
+      left: 0;
+      color: var(--accent-blue);
+      font-size: 12px;
+      top: 2px;
+    }
+    li strong { color: var(--ink); }
+
+    /* Cards & Boxes */
+    .card {
+      background: var(--soft-bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px 20px;
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+    .pill-row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 10px;
+    }
+    .pill {
+      font-size: 12.5px;
+      font-weight: 700;
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: #e0e7ff;
+      color: #1e3a8a;
+    }
+    .pill.red { background: #fee2e2; color: #991b1b; }
+    .pill.yellow { background: #fef3c7; color: #92400e; }
+    .pill.green { background: #dcfce7; color: #166534; }
+
+    /* Title Slide */
+    .title-slide {
+      background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+      color: #ffffff;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+    }
+    .title-slide .slide-footer {
+      position: absolute;
+      bottom: 24px; left: 56px; right: 56px;
+      border-color: #334155;
+      color: #94a3b8;
+    }
+    .title-main {
+      font-size: 52px;
+      font-weight: 900;
+      letter-spacing: -0.02em;
+      margin-bottom: 12px;
+      background: linear-gradient(90deg, #f87171, #facc15, #60a5fa);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .title-sub {
+      font-size: 22px;
+      font-weight: 600;
+      color: #e2e8f0;
+      margin-bottom: 32px;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    /* Mini Connect Four Board SVG/Grid */
+    .c4-board {
+      background: #1d4ed8;
+      padding: 14px;
+      border-radius: 14px;
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 8px;
+      box-shadow: inset 0 4px 10px rgba(0,0,0,0.35), 0 10px 25px rgba(29,78,216,0.25);
+      width: 320px;
+      margin: 0 auto;
+    }
+    .c4-cell {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: #0f172a;
+      box-shadow: inset 0 2px 4px rgba(0,0,0,0.6);
+    }
+    .c4-cell.r { background: radial-gradient(circle at 30% 30%, #f87171, #dc2626); }
+    .c4-cell.y { background: radial-gradient(circle at 30% 30%, #fde047, #eab308); }
+    .c4-cell.win { outline: 3px solid #ffffff; box-shadow: 0 0 12px #ffffff; }
+
+    /* Comparison Table */
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14.5px;
+    }
+    th, td {
+      border: 1px solid var(--border);
+      padding: 10px 14px;
+      text-align: left;
+    }
+    th {
+      background: #1e293b;
+      color: #ffffff;
+      font-weight: 700;
+    }
+    tr:nth-child(even) td { background: #f8fafc; }
+
+    .formula-box {
+      background: #0f172a;
+      color: #e2e8f0;
+      font-family: 'Cascadia Code', Consolas, monospace;
+      font-size: 14px;
+      padding: 12px 16px;
+      border-radius: 8px;
+      margin-top: 8px;
+      border-left: 4px solid var(--accent-yellow);
+    }
+
+    @media print {
+      body { background: none; padding: 0; gap: 0; }
+      .toolbar { display: none; }
+      .slide {
+        width: 100vw;
+        height: 100vh;
+        border-radius: 0;
+        box-shadow: none;
+        margin: 0;
+      }
+      @page { size: landscape; margin: 0; }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="toolbar">
+    <span><strong>Connect Four: The AI Arena</strong> — 9-Slide Presentation</span>
+    <button onclick="window.print()">Print / Save as PDF</button>
+    <button class="secondary" onclick="scrollSlide(-1)">◀ Prev</button>
+    <button class="secondary" onclick="scrollSlide(1)">Next ▶</button>
+  </div>
+
+  <!-- SLIDE 1: TITLE -->
+  <section class="slide title-slide">
+    <div style="display:flex; gap:14px; margin-bottom:26px;">
+      <div style="width:36px;height:36px;border-radius:50%;background:#dc2626;box-shadow:0 0 18px rgba(220,38,38,0.6);"></div>
+      <div style="width:36px;height:36px;border-radius:50%;background:#eab308;box-shadow:0 0 18px rgba(234,179,8,0.6);"></div>
+      <div style="width:36px;height:36px;border-radius:50%;background:#dc2626;box-shadow:0 0 18px rgba(220,38,38,0.6);"></div>
+      <div style="width:36px;height:36px;border-radius:50%;background:#eab308;box-shadow:0 0 18px rgba(234,179,8,0.6);"></div>
+    </div>
+    <div class="title-main">CONNECT FOUR:<br/>THE AI ARENA</div>
+    <div class="title-sub">Adversarial Search, Benchmarking &amp; Tactical Analytics</div>
+    <div style="background:rgba(255,255,255,0.08); border:1px solid #334155; padding:14px 28px; border-radius:10px; font-size:16px; color:#cbd5e1;">
+      AI Lab / Mini Project &nbsp;•&nbsp; Sem V &nbsp;•&nbsp; Academic Year 2026–27<br/>
+      <span style="font-size:14px; color:#94a3b8;">Team: [Student Name 1] &amp; [Student Name 2]</span>
+    </div>
+    <div class="slide-footer">
+      <span>Connect Four – The AI Arena</span>
+      <span>Slide 1 / 9</span>
+    </div>
+  </section>
+
+  <!-- SLIDE 2: INTRODUCTION -->
+  <section class="slide">
+    <div class="slide-header">
+      <div class="slide-title">Introduction</div>
+      <div class="badge">01 • Problem &amp; Goal</div>
+    </div>
+    <div class="slide-body">
+      <div class="col-wide">
+        <p>
+          <strong>Connect Four: The AI Arena</strong> is an interactive web-based adversarial game and AI research platform built with <strong>React, TypeScript, and Web Workers</strong>.
+        </p>
+        <ul>
+          <li><strong>Deterministic 6×7 Grid:</strong> Two players (Red &amp; Yellow) drop pieces into 7 columns under gravity to connect 4 in a row (horizontal, vertical, or diagonal).</li>
+          <li><strong>5 AI Strategies:</strong> Implements <em>Random</em>, <em>Greedy (1-ply)</em>, <em>Minimax</em>, <em>Alpha-Beta Pruning</em>, and <em>Iterative Deepening</em>.</li>
+          <li><strong>Off-Main-Thread Compute:</strong> Synchronous tree search runs inside a dedicated Web Worker so the 60 Hz UI stays responsive.</li>
+          <li><strong>Explainable &amp; Reproducible:</strong> Displays candidate move scores, tactical explanations, and deterministic benchmark metrics.</li>
+        </ul>
+      </div>
+      <div class="col-narrow" style="align-items:center;">
+        <div class="c4-board" aria-label="Connect Four Board">
+          <!-- 6 rows x 7 cols = 42 cells -->
+          <div class="c4-cell"></div><div class="c4-cell"></div><div class="c4-cell"></div><div class="c4-cell"></div><div class="c4-cell"></div><div class="c4-cell"></div><div class="c4-cell"></div>
+          <div class="c4-cell"></div><div class="c4-cell"></div><div class="c4-cell"></div><div class="c4-cell r"></div><div class="c4-cell"></div><div class="c4-cell"></div><div class="c4-cell"></div>
+          <div class="c4-cell"></div><div class="c4-cell"></div><div class="c4-cell y"></div><div class="c4-cell r win"></div><div class="c4-cell"></div><div class="c4-cell"></div><div class="c4-cell"></div>
+          <div class="c4-cell"></div><div class="c4-cell y"></div><div class="c4-cell r win"></div><div class="c4-cell y"></div><div class="c4-cell"></div><div class="c4-cell"></div><div class="c4-cell"></div>
+          <div class="c4-cell"></div><div class="c4-cell r win"></div><div class="c4-cell y"></div><div class="c4-cell r"></div><div class="c4-cell y"></div><div class="c4-cell"></div><div class="c4-cell"></div>
+          <div class="c4-cell r win"></div><div class="c4-cell y"></div><div class="c4-cell r"></div><div class="c4-cell y"></div><div class="c4-cell r"></div><div class="c4-cell y"></div><div class="c4-cell"></div>
+        </div>
+        <p style="font-size:13px; text-align:center; margin-top:12px;">
+          6×7 Standard Board • 42 Cells • 69 Winning 4-Cell Windows
+        </p>
+      </div>
+    </div>
+    <div class="slide-footer">
+      <span>Connect Four – The AI Arena</span>
+      <span>Slide 2 / 9</span>
+    </div>
+  </section>
+
+  <!-- SLIDE 3: OVERVIEW -->
+  <section class="slide">
+    <div class="slide-header">
+      <div class="slide-title">System Overview</div>
+      <div class="badge blue">02 • Core Modes</div>
+    </div>
+    <div class="slide-body" style="flex-direction:column; justify-content:center;">
+      <p>The application unifies four interactive gameplay and experimentation modes on top of a single immutable game engine:</p>
+      <div class="grid-2">
+        <div class="card">
+          <h3>1. Local PvP (`/play/local`)</h3>
+          <p style="font-size:14.5px; margin-bottom:6px;">Classic two-player pass-and-play match on the shared 6×7 board with undo, move history, and instant win/draw detection.</p>
+          <div class="pill-row"><span class="pill">Immutable Engine</span><span class="pill green">Keyboard &amp; Mouse</span></div>
+        </div>
+        <div class="card">
+          <h3>2. Player vs AI (`/play/ai`)</h3>
+          <p style="font-size:14.5px; margin-bottom:6px;">Challenge calibrated presets (Easy, Medium, Hard) or custom AI configs with an on-demand <strong>AI Hint Tactical Advisor</strong>.</p>
+          <div class="pill-row"><span class="pill yellow">Difficulty Presets</span><span class="pill">Live Move Hints</span></div>
+        </div>
+        <div class="card">
+          <h3>3. AI vs AI Arena (`/play/ai-battle`)</h3>
+          <p style="font-size:14.5px; margin-bottom:6px;">Pit two AI algorithms or personalities against each other with step, pause/resume, speed controls, and match JSON export.</p>
+          <div class="pill-row"><span class="pill red">Head-to-Head</span><span class="pill">Real-Time Stats</span></div>
+        </div>
+        <div class="card">
+          <h3>4. AI Laboratory (`/lab`)</h3>
+          <p style="font-size:14.5px; margin-bottom:6px;">Side-by-side benchmarking of 2–4 AI configs on identical board positions with Recharts visuals and JSON/CSV export.</p>
+          <div class="pill-row"><span class="pill">6 Benchmark Positions</span><span class="pill green">CSV / JSON Export</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="slide-footer">
+      <span>Connect Four – The AI Arena</span>
+      <span>Slide 3 / 9</span>
+    </div>
+  </section>
+
+  <!-- SLIDE 4: AI ALGORITHMS: MINIMAX & ALPHA-BETA -->
+  <section class="slide">
+    <div class="slide-header">
+      <div class="slide-title">AI Algorithms: Minimax &amp; Alpha-Beta</div>
+      <div class="badge">03 • Tree Search</div>
+    </div>
+    <div class="slide-body">
+      <div class="col">
+        <h2>Minimax &amp; Alpha-Beta Pruning</h2>
+        <ul>
+          <li><strong>Minimax Search:</strong> Explores the zero-sum game tree assuming optimal play from both Maximizer (AI) and Minimizer (Opponent).</li>
+          <li><strong>Alpha-Beta Pruning:</strong> Tracks lower bound (α) and upper bound (β) to prune subtrees that cannot affect the final decision, preserving exact Minimax optimality.</li>
+          <li><strong>Tactical Move Ordering:</strong> Evaluates immediate wins first, immediate blocks second, then center-first columns <code>[3, 2, 4, 1, 5, 0, 6]</code> to maximize cutoffs.</li>
+          <li><strong>64-Bit Zobrist Transposition Table:</strong> Uses SplitMix64 keys (84 piece keys + side-to-move) and a 100,000-entry cache (EXACT, LOWERBOUND, UPPERBOUND) to skip redundant states.</li>
+        </ul>
+      </div>
+      <div class="col-narrow">
+        <div class="card" style="height:100%; display:flex; flex-direction:column; justify-content:space-between;">
+          <div>
+            <h3>Pruning &amp; Caching Pipeline</h3>
+            <p style="font-size:14px;">Every search node follows a strict fast-path:</p>
+            <ol style="padding-left:18px; font-size:14px; color:#334155; display:flex; flex-direction:column; gap:8px;">
+              <li>Check terminal win/draw &amp; depth limit.</li>
+              <li>Probe Zobrist Transposition Table.</li>
+              <li>Order moves: TT Best → Wins → Blocks → Center-first.</li>
+              <li>Recurse &amp; prune when <code>α ≥ β</code>.</li>
+              <li>Store ply-normalized score in TT.</li>
+            </ol>
+          </div>
+          <div class="formula-box">
+            if (alpha &gt;= beta) break; // β-cutoff<br/>
+            hash' = hash ^ Z[r][c][p] ^ Z_TURN
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="slide-footer">
+      <span>Connect Four – The AI Arena</span>
+      <span>Slide 4 / 9</span>
+    </div>
+  </section>
+
+  <!-- SLIDE 5: ITERATIVE DEEPENING & HEURISTICS -->
+  <section class="slide">
+    <div class="slide-header">
+      <div class="slide-title">Iterative Deepening &amp; Heuristics</div>
+      <div class="badge blue">04 • Evaluation</div>
+    </div>
+    <div class="slide-body">
+      <div class="col">
+        <h2>Iterative Deepening (Time-Bounded)</h2>
+        <ul>
+          <li><strong>Progressive Depth Search:</strong> Searches depth <code>1, 2, ..., maxDepth</code> sequentially within a configurable millisecond budget (e.g., 1500 ms on Hard).</li>
+          <li><strong>Anytime Guarantee:</strong> Retains the last completed depth's best move if the deadline is reached mid-iteration.</li>
+          <li><strong>PV Move Reuse:</strong> Carries the Transposition Table &amp; best move from depth <em>d−1</em> to order depth <em>d</em>.</li>
+        </ul>
+        <h2 style="margin-top:16px;">AI Personalities</h2>
+        <div class="pill-row">
+          <span class="pill">Balanced (Default)</span>
+          <span class="pill red">Aggressive (Attack-Heavy)</span>
+          <span class="pill yellow">Defensive (Block-Heavy)</span>
+          <span class="pill green">Custom Weights</span>
+        </div>
+      </div>
+      <div class="col">
+        <div class="card" style="height:100%;">
+          <h3>69-Window Sliding Heuristic Evaluator</h3>
+          <p style="font-size:14px;">Precomputes all 69 four-cell windows (24 Horizontal, 21 Vertical, 24 Diagonal) and scores non-terminal boards:</p>
+          <table>
+            <thead>
+              <tr><th>Feature</th><th>Balanced Weight</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>Terminal Win (depth-adjusted)</td><td><strong>1,000,000 − ply</strong></td></tr>
+              <tr><td>Own 3-in-a-row + 1 empty</td><td><strong>+50</strong></td></tr>
+              <tr><td>Opponent 3-in-a-row + 1 empty</td><td><strong>−55</strong></td></tr>
+              <tr><td>Own 2-in-a-row + 2 empty</td><td><strong>+10</strong></td></tr>
+              <tr><td>Center / Adjacent Column</td><td><strong>+6 / +3</strong></td></tr>
+            </tbody>
+          </table>
+          <div class="formula-box">
+            Terminal Dominance: win − 42 &gt; maxNonTerminalBound
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="slide-footer">
+      <span>Connect Four – The AI Arena</span>
+      <span>Slide 5 / 9</span>
+    </div>
+  </section>
+
+  <!-- SLIDE 6: CHALLENGES & LIMITATIONS -->
+  <section class="slide">
+    <div class="slide-header">
+      <div class="slide-title">Challenges &amp; Limitations</div>
+      <div class="badge red">05 • Engineering</div>
+    </div>
+    <div class="slide-body">
+      <div class="col">
+        <div class="card" style="height:100%;">
+          <h2>Key Engineering Challenges</h2>
+          <ul>
+            <li><strong>Exponential Search Space:</strong> With branching factor up to 7, unpruned Minimax explodes quickly ($7^d$). Solved via Alpha-Beta pruning, move ordering, and TT caching.</li>
+            <li><strong>UI Thread Blocking:</strong> Deep searches can freeze browser rendering. Solved by isolating search in a <strong>Web Worker</strong> with instant worker-termination cancellation.</li>
+            <li><strong>Mate-Distance Consistency in TT:</strong> Terminal scores vary by ply; solved via ply normalization before storing/reading from the Transposition Table.</li>
+            <li><strong>Fair Benchmarking:</strong> Eliminated JIT cold-start bias using warm-up runs, rotated execution order, and median timing.</li>
+          </ul>
+        </div>
+      </div>
+      <div class="col">
+        <div class="card" style="height:100%;">
+          <h2>Current Limitations</h2>
+          <ul>
+            <li><strong>Fixed Board Geometry:</strong> Engine and 69-window evaluator are specialized for standard <code>6×7</code> Connect Four.</li>
+            <li><strong>Horizon Effect:</strong> Depth-limited and time-bounded searches cannot solve the full 42-ply game from an empty board in real time.</li>
+            <li><strong>Client-Side Execution Only:</strong> Runs locally in the browser; no persistent cloud leaderboard or online multiplayer server yet.</li>
+            <li><strong>Static Heuristic Weights:</strong> Evaluation relies on hand-tuned linear weights rather than neural network / reinforcement learning.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    <div class="slide-footer">
+      <span>Connect Four – The AI Arena</span>
+      <span>Slide 6 / 9</span>
+    </div>
+  </section>
+
+  <!-- SLIDE 7: TECHNOLOGIES USED -->
+  <section class="slide">
+    <div class="slide-header">
+      <div class="slide-title">Technologies Used</div>
+      <div class="badge blue">06 • Tech Stack</div>
+    </div>
+    <div class="slide-body">
+      <div class="grid-2" style="width:100%;">
+        <div class="card">
+          <h3>1. TypeScript 7 &amp; React 19</h3>
+          <ul>
+            <li>Strongly typed game engine, AI configs, and error boundaries.</li>
+            <li>Modular feature architecture (Local PvP, Single Player, AI Battle, AI Lab).</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3>2. Vite 8 &amp; Web Workers API</h3>
+          <ul>
+            <li>Fast HMR bundling and isolated module worker (<code>ai-worker.ts</code>).</li>
+            <li>Non-blocking Promise-based <code>AIService</code> with cancellation.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3>3. Tailwind CSS v4 &amp; Recharts</h3>
+          <ul>
+            <li>Responsive dark/light UI components and Lucide React icons.</li>
+            <li>Interactive bar/comparison charts in the AI Laboratory.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3>4. Vitest, Testing Library &amp; Oxlint</h3>
+          <ul>
+            <li>Automated unit &amp; integration tests for engine rules, AI correctness, TT benchmarks, and UI.</li>
+            <li>Fast static linting via Oxlint.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    <div class="slide-footer">
+      <span>Connect Four – The AI Arena</span>
+      <span>Slide 7 / 9</span>
+    </div>
+  </section>
+
+  <!-- SLIDE 8: COMPARISON & AI LABORATORY -->
+  <section class="slide">
+    <div class="slide-header">
+      <div class="slide-title">Minimax vs Alpha-Beta &amp; AI Lab</div>
+      <div class="badge">07 • Benchmark</div>
+    </div>
+    <div class="slide-body" style="flex-direction:column; justify-content:center; gap:18px;">
+      <table>
+        <thead>
+          <tr>
+            <th>Dimension</th>
+            <th>Plain Minimax</th>
+            <th>Alpha-Beta Pruning</th>
+            <th>Alpha-Beta + TT + Move Ordering</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Search Strategy</strong></td>
+            <td>Exhaustive depth-limited tree</td>
+            <td>Prunes dominated branches (α ≥ β)</td>
+            <td>Prunes + caches Zobrist states + orders wins/blocks</td>
+          </tr>
+          <tr>
+            <td><strong>Nodes Explored</strong></td>
+            <td>High — O(b^d)</td>
+            <td>Moderate — fewer branches</td>
+            <td>Lowest — major node reduction at depth ≥ 4</td>
+          </tr>
+          <tr>
+            <td><strong>Move Optimality</strong></td>
+            <td>Exact within depth</td>
+            <td>Identical to Minimax</td>
+            <td>Identical scores verified by TT benchmark suite</td>
+          </tr>
+          <tr>
+            <td><strong>Best Use Case</strong></td>
+            <td>Educational baseline</td>
+            <td>Medium difficulty (Depth 4)</td>
+            <td>Hard difficulty (Iterative Deepening, 1.5s budget)</td>
+          </tr>
+        </tbody>
+      </table>
+      <div class="card" style="display:flex; justify-content:space-between; align-items:center;">
+        <div>
+          <h3>Verified Benchmark Highlights (Vitest Suite: 22 Files, 195 Tests Passed)</h3>
+          <p style="font-size:14.5px; margin:0;">Depth-5 TT Benchmark: up to <strong>27.8% node reduction</strong> (B05 Tactical Threat) &amp; <strong>1.55× speedup</strong> (B02 Early Center). Hard Preset (Depth 6, 1500 ms budget): solves B01 Opening in <strong>~211 ms</strong> with 3,454 prunes.</p>
+        </div>
+        <div class="pill-row" style="margin:0;">
+          <span class="pill">Nodes Explored</span>
+          <span class="pill yellow">TT Hits</span>
+          <span class="pill green">Median ms</span>
+        </div>
+      </div>
+    </div>
+    <div class="slide-footer">
+      <span>Connect Four – The AI Arena</span>
+      <span>Slide 8 / 9</span>
+    </div>
+  </section>
+
+  <!-- SLIDE 9: CONCLUSION -->
+  <section class="slide title-slide" style="background:linear-gradient(135deg, #1e293b 0%, #0f172a 100%);">
+    <div class="badge" style="margin-bottom:20px;">08 • Summary</div>
+    <div class="title-main" style="font-size:44px;">CONCLUSION</div>
+    <p style="max-width:780px; font-size:20px; line-height:1.6; color:#e2e8f0; margin-bottom:28px;">
+      This project demonstrates how classical adversarial search algorithms power real-time game AI.
+      While <strong>Minimax</strong> guarantees optimal depth-limited decisions, combining
+      <strong>Alpha-Beta Pruning, Tactical Move Ordering, Zobrist Transposition Tables, and Iterative Deepening</strong>
+      dramatically reduces node exploration while delivering responsive, explainable, and benchmarkable gameplay.
+    </p>
+    <div style="display:flex; gap:16px; color:#94a3b8; font-size:14px;">
+      <span>✔ 5 AI Algorithms</span>
+      <span>•</span>
+      <span>✔ Off-Thread Web Worker</span>
+      <span>•</span>
+      <span>✔ Interactive AI Lab</span>
+    </div>
+    <div class="slide-footer">
+      <span>Connect Four – The AI Arena</span>
+      <span>Slide 9 / 9</span>
+    </div>
+  </section>
+
+  <script>
+    let current = 0;
+    const slides = Array.from(document.querySelectorAll('.slide'));
+    function scrollSlide(delta) {
+      current = Math.max(0, Math.min(slides.length - 1, current + delta));
+      slides[current].scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowRight' || e.key === 'ArrowDown') scrollSlide(1);
+      if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') scrollSlide(-1);
+    });
+  </script>
+</body>
+</html>
